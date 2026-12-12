@@ -94,6 +94,8 @@ impl Launcher for AppLauncher {
         let mut env: Vec<(String, String)> = vec![
             ("NEXTMON_DATA".into(), data.to_string_lossy().into_owned()),
             ("NEXTMON_BASE_URL".into(), format!("http://127.0.0.1:{}", app.port)),
+            // the base URL pins the Host header; also accept the other loopback names a user types in the browser
+            ("NEXTMON_ALLOWED_HOSTS".into(), format!("localhost:{0},[::1]:{0}", app.port)),
             ("NEXTMON_EDITION".into(), ed.as_str().into()),
         ];
         let old_path = std::env::var("PATH").unwrap_or_default();
@@ -157,8 +159,14 @@ impl Launcher for AppLauncher {
                 if !server.is_file() {
                     return Err(LaunchError::new(
                         "app_missing",
-                        format!("Next.js build not found at {}", server.display()),
-                        format!("Build Next.js tidak ditemukan di {}", server.display()),
+                        format!(
+                            "Next.js build not found at {}. Use the official release package, or build nextmon-next (npm ci && npm run build) and copy .next/standalone (plus public and .next/static) into app/next.",
+                            server.display()
+                        ),
+                        format!(
+                            "Build Next.js tidak ditemukan di {}. Pakai paket rilis resmi, atau build nextmon-next (npm ci && npm run build) lalu salin .next/standalone (beserta public dan .next/static) ke app/next.",
+                            server.display()
+                        ),
                     ));
                 }
                 if crate::util::cmp_version(&rt_version, &cfg.min_node) == std::cmp::Ordering::Less {

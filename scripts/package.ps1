@@ -2,7 +2,7 @@
   NextMON Server - release packager.
   Builds the exe, stages lite/full/source zips, writes SHA256SUMS.txt.
   Staging and cargo output go to $Stage (default C:\nm-stage) to spare the project drive.
-  Usage: powershell -NoProfile -File scripts\package.ps1 -Version 0.1.0 [-OutDir X:\mikhmon\release] [-SkipBuild] [-SkipFull]
+  Usage: powershell -NoProfile -File scripts\package.ps1 -Version 0.1.0 [-OutDir X:\mikhmon\release] [-SkipBuild] [-SkipFull] [-AllowPhpOnly]
 #>
 param(
   [string]$Version = '0.1.0',
@@ -11,6 +11,7 @@ param(
   [string]$ServerRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
   [string]$MonoRoot = 'X:\mikhmon',
   [switch]$SkipBuild,
+  [switch]$AllowPhpOnly,
   [string]$PhpRuntimeDir = (Join-Path $ServerRoot 'dist-dev\runtimes\php\8.5.12'),
   [switch]$SkipFull
 )
@@ -60,7 +61,8 @@ if (Test-Path (Join-Path $standalone 'server.js')) {
   & robocopy $standalone $appNext /E /NFL /NDL /NJH /NJS /NP /XD data | Out-Null
   if ($LASTEXITCODE -ge 8) { throw 'robocopy app/next failed' }
 } else {
-  Write-Warning 'nextmon-next standalone build missing - run "npm run build" in nextmon-next; app/next NOT included'
+  if (-not $AllowPhpOnly) { throw 'nextmon-next standalone build missing - run "npm ci && npm run build" in nextmon-next, or pass -AllowPhpOnly to ship without the Next.js edition' }
+  Write-Warning 'nextmon-next standalone build missing - app/next NOT included (-AllowPhpOnly)'
 }
 Set-Content (Join-Path $root 'README.txt') @"
 NextMON Server v$Version
